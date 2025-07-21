@@ -1,0 +1,45 @@
+name: smart_insole_app
+description: A smart wearable insole tracking application for women's wellness
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.1
+  http: ^1.1.0
+  shared_preferences: ^2.2.2
+  uuid: ^4.2.1
+  fl_chart: ^0.65.0
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: asset/fonts/static/Inter_18pt-Regular.ttf
+        - asset: asset/fonts/static/Inter_18pt-Light.ttf
+          weight: 300
+        - asset: asset/fonts/static/Inter_18pt-Medium.ttf
+          weight: 500
+        - asset: asset/fonts/static/Inter_18pt-SemiBold.ttf
+          weight: 600
+        - asset: asset/fonts/static/Inter_18pt-Bold.ttf
+          weight: 700
+        - asset: asset/fonts/static/Inter_18pt-Black.ttf
+          weight: 900
+        - asset: asset/fonts/static/Inter_18pt-Italic.ttf
+          style: italic
+        - asset: asset/fonts/static/Inter_18pt-BoldItalic.ttf
+          weight: 700
+          style: italic
