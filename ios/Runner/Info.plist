@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>SootheFoot uses Bluetooth Low Energy to connect to your smart insole and stream pressure readings and comfort controls.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>SootheFoot uses Bluetooth Low Energy to communicate with your smart insole.</string>
 </dict>
 </plist>
