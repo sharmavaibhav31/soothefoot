@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
+import '../services/bluetooth_service.dart';
 import '../theme/app_theme.dart';
 
 class MassageControl extends StatelessWidget {
@@ -33,7 +34,9 @@ class MassageControl extends StatelessWidget {
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: IconButton(
-                        onPressed: () => provider.toggleMassage(),
+                        onPressed: () => provider.toggleMassage(
+                          bluetooth: context.read<BluetoothService>(),
+                        ),
                         icon: const Icon(
                           Icons.power_settings_new,
                           color: Colors.white,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -20,10 +21,9 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
                 Center(
                   child: Text(
-                    'App configuration and data management',
+                    'App configuration, BLE sync & SAP HANA Cloud',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
@@ -77,19 +77,24 @@ class SettingsScreen extends StatelessWidget {
                             Column(
                               children: [
                                 Text(
-                                  provider.simulationActive ? 'Active' : 'Idle',
+                                  '${provider.pendingSyncCount}',
                                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                     color: AppTheme.primaryPurple,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Status',
+                                  'Queued',
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 ),
                               ],
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Sync status: ${provider.lastSyncSummary}',
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
                     ),
@@ -97,28 +102,43 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Settings options
                 _buildSettingsOption(
                   context,
                   icon: Icons.cloud_sync,
-                  title: 'Test Backend Connection',
-                  subtitle: 'Verify SAP HANA connection',
+                  title: 'Test SAP HANA Connection',
+                  subtitle: 'Endpoint: ${ApiService.baseUrl}',
                   onTap: () => _testConnection(context, provider),
                 ),
                 const SizedBox(height: 12),
                 _buildSettingsOption(
                   context,
                   icon: Icons.sync,
-                  title: 'Sync Data',
-                  subtitle: 'Upload local data to backend',
+                  title: 'Sync Queued Batches to HANA',
+                  subtitle: '${provider.pendingSyncCount} reading(s) waiting in offline queue',
                   onTap: () => _syncData(context, provider),
                 ),
                 const SizedBox(height: 12),
                 _buildSettingsOption(
                   context,
+                  icon: Icons.bar_chart,
+                  title: 'SAP HANA Cloud Analytics',
+                  subtitle: 'View foot-zone pressure averages & mode usage',
+                  onTap: () => _showAnalytics(context, provider),
+                ),
+                const SizedBox(height: 12),
+                _buildSettingsOption(
+                  context,
+                  icon: Icons.link,
+                  title: 'Configure Backend URL',
+                  subtitle: 'Set Express / BTP API base URL',
+                  onTap: () => _configureBackendUrl(context),
+                ),
+                const SizedBox(height: 12),
+                _buildSettingsOption(
+                  context,
                   icon: Icons.privacy_tip,
-                  title: 'Privacy Settings',
-                  subtitle: 'Manage data privacy preferences',
+                  title: 'Privacy & Data Security',
+                  subtitle: 'Local BLE control; server-held HANA credentials',
                   onTap: () => _showPrivacySettings(context),
                 ),
                 const SizedBox(height: 12),
@@ -126,23 +146,22 @@ class SettingsScreen extends StatelessWidget {
                   context,
                   icon: Icons.delete_forever,
                   title: 'Clear All Data',
-                  subtitle: 'Delete all profiles and sessions',
+                  subtitle: 'Delete local profiles, sessions & sync queue',
                   onTap: () => _showClearDataDialog(context, provider),
                   isDestructive: true,
                 ),
                 const SizedBox(height: 40),
 
-                // Footer
                 Center(
                   child: Column(
                     children: [
                       Text(
-                        'Smart Insole App v1.0.0',
+                        'SootheFoot (Zensole) v1.0.0',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Built for wellness and comfort',
+                        'ESP32 BLE + Flutter + SAP HANA Cloud',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
@@ -194,23 +213,23 @@ class SettingsScreen extends StatelessWidget {
           children: [
             CircularProgressIndicator(),
             SizedBox(width: 16),
-            Text('Testing connection...'),
+            Text('Checking SAP HANA API...'),
           ],
         ),
       ),
     );
 
     final success = await provider.testBackendConnection();
-    
+
     if (context.mounted) {
       Navigator.of(context).pop();
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Backend Connection'),
-          content: Text(success 
-              ? 'Connection successful!' 
-              : 'Connection failed. Check your network.'),
+          title: const Text('SAP HANA Backend'),
+          content: Text(success
+              ? 'Connected to SAP HANA Cloud API at ${ApiService.baseUrl}!'
+              : 'Could not reach ${ApiService.baseUrl}. Readings are queued locally and will sync automatically when online.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -231,28 +250,115 @@ class SettingsScreen extends StatelessWidget {
           children: [
             CircularProgressIndicator(),
             SizedBox(width: 16),
-            Text('Syncing data...'),
+            Text('Syncing batch to SAP HANA...'),
           ],
         ),
       ),
     );
 
-    await provider.syncWithBackend();
-    
+    final result = await provider.syncWithBackend();
+
     if (context.mounted) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Data synced successfully!')),
+        SnackBar(
+          content: Text(
+            result['success'] == true
+                ? 'Synced ${result['syncedProfiles']} profiles & ${result['uploadedSessions']} sessions to SAP HANA!'
+                : 'Backend offline — ${result['pendingSessions']} batch(es) safely queued locally.',
+          ),
+        ),
       );
     }
+  }
+
+  void _showAnalytics(BuildContext context, AppProvider provider) async {
+    final report = await provider.getAnalyticsReport();
+    if (!context.mounted) return;
+    final analytics = report['analytics'] as Map<String, dynamic>? ?? {};
+    final zones = (analytics['zones'] as List<dynamic>? ?? []);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Analytics (${report['source']})'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Average Pressure by Foot Zone:',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            if (zones.isEmpty)
+              const Text('No readings recorded yet.')
+            else
+              ...zones.map((z) {
+                final m = z as Map<String, dynamic>;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text((m['zone'] ?? '').toString().toUpperCase()),
+                      Text('${m['avg_pressure'] ?? 0} (${m['sample_count'] ?? 0} samples)'),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _configureBackendUrl(BuildContext context) {
+    final controller = TextEditingController(text: ApiService.baseUrl);
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('SAP HANA API Base URL'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: 'http://10.0.2.2:4000',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await ApiService.setBaseUrl(controller.text);
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showPrivacySettings(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Privacy Settings'),
-        content: const Text('Privacy settings coming soon!'),
+        title: const Text('Privacy & Security'),
+        content: const Text(
+          '• Therapy controls stay local over Bluetooth Low Energy.\n'
+          '• SAP HANA Cloud credentials live strictly on the Node.js API server, never inside the mobile app.\n'
+          '• Offline sessions are buffered locally until synced.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -268,7 +374,8 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clear All Data'),
-        content: const Text('This will delete all profiles and session data. This action cannot be undone.'),
+        content: const Text(
+            'This will delete all local profiles, session logs, and queued SAP HANA uploads. This action cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -279,7 +386,7 @@ class SettingsScreen extends StatelessWidget {
               provider.clearAllData();
               Navigator.of(context).pop();
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('All data cleared successfully!')),
+                const SnackBar(content: Text('All local data cleared!')),
               );
             },
             style: TextButton.styleFrom(

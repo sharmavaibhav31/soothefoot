@@ -1,24 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/app_provider.dart';
+import '../services/bluetooth_service.dart';
 import '../theme/app_theme.dart';
 
-class AcupointHeatDisplay extends StatefulWidget {
+class AcupointHeatDisplay extends StatelessWidget {
   const AcupointHeatDisplay({super.key});
 
-  @override
-  State<AcupointHeatDisplay> createState() => _AcupointHeatDisplayState();
-}
-
-class _AcupointHeatDisplayState extends State<AcupointHeatDisplay> {
-  String selectedAcupoint = 'Toe';
-
-  final List<Map<String, dynamic>> acupoints = [
-    {'name': 'Toe', 'active': true},
-    {'name': 'Arch', 'active': false},
-    {'name': 'Heel', 'active': false},
-  ];
+  static const List<String> acupoints = ['Toe', 'Arch', 'Heel'];
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
+    final bluetooth = context.read<BluetoothService>();
+    final selectedAcupoint = provider.selectedAcupoint;
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -45,13 +41,11 @@ class _AcupointHeatDisplayState extends State<AcupointHeatDisplay> {
           const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: acupoints.map((acupoint) {
-              final isActive = acupoint['name'] == selectedAcupoint;
+            children: acupoints.map((acupointName) {
+              final isActive = acupointName == selectedAcupoint;
               return GestureDetector(
                 onTap: () {
-                  setState(() {
-                    selectedAcupoint = acupoint['name'];
-                  });
+                  provider.setAcupointFocus(acupointName, bluetooth: bluetooth);
                 },
                 child: Column(
                   children: [
@@ -59,32 +53,30 @@ class _AcupointHeatDisplayState extends State<AcupointHeatDisplay> {
                       width: 80,
                       height: 100,
                       decoration: BoxDecoration(
-                        color: isActive 
+                        color: isActive
                             ? AppTheme.softPink.withOpacity(0.3)
                             : AppTheme.lightPurple.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(40),
                         border: Border.all(
-                          color: isActive 
-                              ? AppTheme.coralPink 
+                          color: isActive
+                              ? AppTheme.coralPink
                               : AppTheme.primaryPurple.withOpacity(0.3),
                           width: 2,
                         ),
                       ),
                       child: Stack(
                         children: [
-                          // Foot outline
                           Positioned.fill(
                             child: CustomPaint(
                               painter: FootPainter(
                                 isActive: isActive,
-                                acupointType: acupoint['name'],
+                                acupointType: acupointName,
                               ),
                             ),
                           ),
-                          // Heat indicator
                           if (isActive)
                             Positioned(
-                              top: _getHeatPosition(acupoint['name']),
+                              top: _getHeatPosition(acupointName),
                               left: 30,
                               child: Container(
                                 width: 20,
@@ -107,7 +99,7 @@ class _AcupointHeatDisplayState extends State<AcupointHeatDisplay> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      acupoint['name'],
+                      acupointName,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: isActive ? AppTheme.primaryPurple : AppTheme.textSecondary,
                         fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
@@ -146,32 +138,36 @@ class FootPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = isActive 
+      ..color = isActive
           ? AppTheme.primaryPurple.withOpacity(0.8)
           : AppTheme.primaryPurple.withOpacity(0.3)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
     final fillPaint = Paint()
-      ..color = isActive 
+      ..color = isActive
           ? AppTheme.lightPurple.withOpacity(0.3)
           : AppTheme.lightPurple.withOpacity(0.1)
       ..style = PaintingStyle.fill;
 
-    // Draw foot outline
     final path = Path();
     path.moveTo(size.width * 0.5, size.height * 0.1);
-    path.quadraticBezierTo(size.width * 0.7, size.height * 0.15, size.width * 0.8, size.height * 0.3);
-    path.quadraticBezierTo(size.width * 0.85, size.height * 0.5, size.width * 0.8, size.height * 0.7);
-    path.quadraticBezierTo(size.width * 0.7, size.height * 0.9, size.width * 0.5, size.height * 0.95);
-    path.quadraticBezierTo(size.width * 0.3, size.height * 0.9, size.width * 0.2, size.height * 0.7);
-    path.quadraticBezierTo(size.width * 0.15, size.height * 0.5, size.width * 0.2, size.height * 0.3);
-    path.quadraticBezierTo(size.width * 0.3, size.height * 0.15, size.width * 0.5, size.height * 0.1);
+    path.quadraticBezierTo(
+        size.width * 0.7, size.height * 0.15, size.width * 0.8, size.height * 0.3);
+    path.quadraticBezierTo(
+        size.width * 0.85, size.height * 0.5, size.width * 0.8, size.height * 0.7);
+    path.quadraticBezierTo(
+        size.width * 0.7, size.height * 0.9, size.width * 0.5, size.height * 0.95);
+    path.quadraticBezierTo(
+        size.width * 0.3, size.height * 0.9, size.width * 0.2, size.height * 0.7);
+    path.quadraticBezierTo(
+        size.width * 0.15, size.height * 0.5, size.width * 0.2, size.height * 0.3);
+    path.quadraticBezierTo(
+        size.width * 0.3, size.height * 0.15, size.width * 0.5, size.height * 0.1);
 
     canvas.drawPath(path, fillPaint);
     canvas.drawPath(path, paint);
 
-    // Draw toes
     for (int i = 0; i < 5; i++) {
       final toeX = size.width * (0.3 + i * 0.08);
       final toeY = size.height * 0.05;

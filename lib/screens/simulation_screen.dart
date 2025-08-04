@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
+import '../services/bluetooth_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/pressure_heatmap.dart';
 import '../widgets/session_log.dart';
-import '../theme/app_theme.dart';
 
 class SimulationScreen extends StatefulWidget {
   const SimulationScreen({super.key});
@@ -25,7 +26,7 @@ class _SimulationScreenState extends State<SimulationScreen> {
     Future.delayed(const Duration(seconds: 1), () {
       if (mounted) {
         final provider = Provider.of<AppProvider>(context, listen: false);
-        if (provider.simulationActive) {
+        if (provider.simulationActive || provider.bleStreamActive) {
           setState(() {
             _sessionDuration++;
           });
@@ -47,28 +48,34 @@ class _SimulationScreenState extends State<SimulationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pressure Simulation'),
+        title: const Text('Pressure & Analytics'),
         backgroundColor: AppTheme.cardWhite,
       ),
-      body: Consumer<AppProvider>(
-        builder: (context, provider, child) {
+      body: Consumer2<AppProvider, BluetoothService>(
+        builder: (context, provider, bluetooth, child) {
+          final isLiveBle = bluetooth.isConnected && provider.bleStreamActive;
+          final isStreaming = isLiveBle || provider.simulationActive;
+          final zones = provider.currentZoneAverages;
+
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
                 Center(
                   child: Column(
                     children: [
                       Text(
-                        'Real-time sensor data simulation',
+                        isLiveBle
+                            ? 'Live BLE GATT Sensor Stream (${bluetooth.packetsReceived} pkts)'
+                            : 'Simulated sensor data (connect ZENSOLE_ESP32 for live BLE)',
                         style: Theme.of(context).textTheme.bodyMedium,
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
                 // Control panel
                 Card(
@@ -76,22 +83,23 @@ class _SimulationScreenState extends State<SimulationScreen> {
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
-                        // Status row
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
                             Column(
                               children: [
                                 Text(
-                                  'Status',
+                                  'Source',
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  provider.simulationActive ? 'Active' : 'Inactive',
+                                  isLiveBle
+                                      ? 'BLE Live'
+                                      : (provider.simulationActive ? 'Simulated' : 'Idle'),
                                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: provider.simulationActive 
-                                        ? AppTheme.healingGreen 
+                                    color: isStreaming
+                                        ? AppTheme.healingGreen
                                         : AppTheme.textSecondary,
                                   ),
                                 ),
@@ -110,21 +118,35 @@ class _SimulationScreenState extends State<SimulationScreen> {
                                 ),
                               ],
                             ),
+                            Column(
+                              children: [
+                                Text(
+                                  'HANA Queue',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${provider.pendingSyncCount} pending',
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    color: AppTheme.primaryPurple,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                         const SizedBox(height: 20),
 
-                        // Control buttons
                         Row(
                           children: [
                             Expanded(
                               child: ElevatedButton.icon(
-                                onPressed: provider.togglePressureSimulation,
+                                onPressed: isLiveBle ? null : provider.togglePressureSimulation,
                                 icon: Icon(provider.simulationActive ? Icons.stop : Icons.play_arrow),
-                                label: Text(provider.simulationActive ? 'Stop' : 'Start'),
+                                label: Text(provider.simulationActive ? 'Stop Sim' : 'Start Sim'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: provider.simulationActive 
-                                      ? AppTheme.errorRed 
+                                  backgroundColor: provider.simulationActive
+                                      ? AppTheme.errorRed
                                       : AppTheme.healingGreen,
                                   padding: const EdgeInsets.symmetric(vertical: 12),
                                 ),
@@ -149,18 +171,43 @@ class _SimulationScreenState extends State<SimulationScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 20),
+
+                // Zone summary strip
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: zones.entries.map((e) {
+                        return Column(
+                          children: [
+                            Text(e.key, style: Theme.of(context).textTheme.bodyMedium),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${e.value.toInt()}',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: AppTheme.primaryPurple,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 24),
 
                 // Live pressure data
                 Text(
-                  'Live Pressure Data',
+                  'Live Pressure Data (Smoothed)',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 16),
                 PressureHeatmap(data: provider.currentPressureData),
                 const SizedBox(height: 24),
 
-                // Profile match
                 if (provider.matchedProfile != null) ...[
                   Text(
                     'Profile Match',

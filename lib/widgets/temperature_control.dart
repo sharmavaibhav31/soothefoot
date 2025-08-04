@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/app_provider.dart';
+import '../services/bluetooth_service.dart';
 import '../theme/app_theme.dart';
 
-class TemperatureControl extends StatefulWidget {
+class TemperatureControl extends StatelessWidget {
   const TemperatureControl({super.key});
 
   @override
-  State<TemperatureControl> createState() => _TemperatureControlState();
-}
-
-class _TemperatureControlState extends State<TemperatureControl> {
-  double temperature = 38.0;
-
-  @override
   Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
+    final bluetooth = context.read<BluetoothService>();
+    final temperature = provider.targetTemperature;
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -83,12 +83,11 @@ class _TemperatureControlState extends State<TemperatureControl> {
                 ),
                 child: Slider(
                   value: temperature,
-                  min: 35,
+                  min: 30,
                   max: 45,
+                  divisions: 15,
                   onChanged: (value) {
-                    setState(() {
-                      temperature = value;
-                    });
+                    provider.setTargetTemperature(value, bluetooth: bluetooth);
                   },
                 ),
               ),

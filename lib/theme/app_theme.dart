@@ -43,7 +43,7 @@ class AppTheme {
           fontFamily: 'Inter',
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: cardWhite,
         elevation: 2,
         shadowColor: Colors.black.withOpacity(0.1),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
+import '../services/bluetooth_service.dart';
 import '../theme/app_theme.dart';
 
 class VibrationIntensityControl extends StatelessWidget {
@@ -8,6 +9,7 @@ class VibrationIntensityControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bluetooth = context.read<BluetoothService>();
     return Consumer<AppProvider>(
       builder: (context, provider, child) {
         return Card(
@@ -21,13 +23,14 @@ class VibrationIntensityControl extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    _buildIntensityButton(context, provider, 'Off'),
-                    _buildIntensityButton(context, provider, 'Gentle'),
-                    _buildIntensityButton(context, provider, 'Rhythemic'),
-                    _buildIntensityButton(context, provider, 'Strong'),
+                    _buildIntensityButton(context, provider, bluetooth, 'Off'),
+                    _buildIntensityButton(context, provider, bluetooth, 'Gentle'),
+                    _buildIntensityButton(context, provider, bluetooth, 'Rhythmic'),
+                    _buildIntensityButton(context, provider, bluetooth, 'Strong'),
                   ],
                 ),
               ],
@@ -41,15 +44,16 @@ class VibrationIntensityControl extends StatelessWidget {
   Widget _buildIntensityButton(
     BuildContext context,
     AppProvider provider,
+    BluetoothService bluetooth,
     String intensity,
   ) {
     final bool isActive = provider.vibrationIntensity == intensity;
 
     return InkWell(
-      onTap: () => provider.setVibrationIntensity(intensity),
+      onTap: () => provider.setVibrationIntensity(intensity, bluetooth: bluetooth),
       borderRadius: BorderRadius.circular(30),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
           color: isActive ? AppTheme.primaryPurple : AppTheme.backgroundLight,
           borderRadius: BorderRadius.circular(30),
