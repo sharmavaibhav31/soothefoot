@@ -33,7 +33,7 @@ class MassageControl extends StatelessWidget {
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: IconButton(
-                        onPressed: provider.toggleMassage,
+                        onPressed: () => provider.toggleMassage(),
                         icon: const Icon(
                           Icons.power_settings_new,
                           color: Colors.white,

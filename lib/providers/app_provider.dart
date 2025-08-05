@@ -76,7 +76,21 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
+  void toggleMassage() {
+    _massageActive = !_massageActive;
+    notifyListeners();
+  }
+
   void resetSimulation() {
+    stopPressureSimulation();
+    _currentPressureData = List.generate(5, (_) => List.filled(5, 0.0));
+    _matchedProfile = null;
+    _matchAccuracy = 0;
+    _massageActive = false;
+    notifyListeners();
+  }
+
+  void resetState() {
     stopPressureSimulation();
     _currentPressureData = List.generate(5, (_) => List.filled(5, 0.0));
     _matchedProfile = null;
@@ -134,11 +148,21 @@ class AppProvider extends ChangeNotifier {
     _matchAccuracy = max(0, ((1 - minDistance / maxDistance) * 100)).round().toDouble();
   }
 
-  // Massage control
-  void toggleMassage() {
-    _massageActive = !_massageActive;
+  String _vibrationIntensity = 'Gentle';
+
+  String get vibrationIntensity => _vibrationIntensity;
+
+  void setVibrationIntensity(String intensity) {
+    _vibrationIntensity = intensity;
+    if (intensity == 'Off') {
+      _massageActive = false;
+    } else {
+      _massageActive = true;
+    }
     notifyListeners();
   }
+
+  // Data management
 
   // Data management
   Future<void> clearAllData() async {

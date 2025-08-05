@@ -1,14 +1,98 @@
+import 'package:app_settings/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../services/bluetooth_service.dart';
+import '../widgets/vibration_intensity_control.dart';
 import '../providers/app_provider.dart';
 import '../widgets/wellness_mode_selector.dart';
 import '../widgets/temperature_control.dart';
 import '../widgets/acupoint_heat_display.dart';
-import '../widgets/status_card.dart';
 import '../theme/app_theme.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
+
+  void _showBluetoothConnection(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return Consumer<BluetoothService>(
+          builder: (context, bluetoothService, child) {
+            // For now, using dummy data.
+            // In a real app, you'd get this from bluetoothService.availableDevices
+            final availableDevices = [
+              'SootheSole-1234',
+              'My Insole',
+              'BT-Device-5678',
+            ];
+
+            return Container(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Available Devices',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryPurple,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: availableDevices.length,
+                    itemBuilder: (context, index) {
+                      final deviceName = availableDevices[index];
+                      return ListTile(
+                        leading: const Icon(Icons.bluetooth, color: AppTheme.primaryBlue),
+                        title: Text(deviceName),
+                        onTap: () {
+                          // TODO: Implement actual connection logic
+                          print('Connecting to $deviceName...');
+                          Navigator.pop(context);
+                        },
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        AppSettings.openAppSettings(type: AppSettingsType.bluetooth);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryPurple,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Scan for Devices'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final appProvider = Provider.of<AppProvider>(context, listen: false);
+                        Provider.of<BluetoothService>(context, listen: false).forgetDevice(appProvider);
+                        Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryPurple,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Forget Device'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +106,28 @@ class DashboardScreen extends StatelessWidget {
             color: AppTheme.primaryPurple,
           ),
         ),
+        actions: [
+          Consumer<BluetoothService>(
+            builder: (context, bluetoothService, child) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 20.0),
+                child: IconButton(
+                  icon: Icon(
+                    bluetoothService.isConnected
+                        ? Icons.bluetooth_connected
+                        : Icons.bluetooth_disabled,
+                    color: bluetoothService.isConnected
+                        ? AppTheme.primaryPurple
+                        : Colors.grey,
+                  ),
+                  onPressed: () {
+                    _showBluetoothConnection(context);
+                  },
+                ),
+              );
+            },
+          ),
+        ],
         backgroundColor: AppTheme.backgroundLight,
         elevation: 0,
         centerTitle: true,
@@ -42,123 +148,16 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(height: 24),
 
                 // Vibration Mode Toggle
-                _buildVibrationToggle(context, provider),
+                const VibrationIntensityControl(),
                 const SizedBox(height: 24),
 
                 // Acupoint Heat Display
                 const AcupointHeatDisplay(),
                 const SizedBox(height: 24),
-
-                // Battery Status
-                _buildBatteryStatus(context),
               ],
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildVibrationToggle(BuildContext context, AppProvider provider) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Vibration Mode',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          Container(
-            width: 60,
-            height: 30,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              color: provider.massageActive 
-                  ? AppTheme.primaryPurple 
-                  : AppTheme.borderGray,
-            ),
-            child: Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 200),
-                  left: provider.massageActive ? 30 : 2,
-                  top: 2,
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: provider.toggleMassage,
-                  child: Container(
-                    width: 60,
-                    height: 30,
-                    color: Colors.transparent,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            provider.massageActive ? 'On' : 'Off',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppTheme.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBatteryStatus(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.battery_3_bar,
-            color: AppTheme.tealGreen,
-            size: 24,
-          ),
-          const SizedBox(width: 12),
-          Text(
-            'Battery: 75%',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppTheme.textPrimary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -83,7 +83,7 @@ class _TemperatureControlState extends State<TemperatureControl> {
                 ),
                 child: Slider(
                   value: temperature,
-                  min: 30,
+                  min: 35,
                   max: 45,
                   onChanged: (value) {
                     setState(() {
