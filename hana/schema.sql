@@ -55,3 +55,4 @@ CREATE COLUMN TABLE "FootReadings" (
 --        ROUND(AVG("match_accuracy"), 1) AS "mean_match_accuracy"
 -- FROM "PressureSessions"
 -- GROUP BY "mode";
+
